@@ -1,0 +1,164 @@
+<Window x:Class="VoipRecorder.Windows.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LINE VoIP 錄音工具"
+        Width="560" Height="740"
+        MinWidth="500" MinHeight="640"
+        Background="#FFF5F6F8"
+        WindowStartupLocation="CenterScreen">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20">
+            <!-- Header -->
+            <DockPanel Margin="0,0,0,14">
+                <Button DockPanel.Dock="Right" Content="重新整理" Padding="12,6" Click="RefreshButton_Click"/>
+                <StackPanel>
+                    <TextBlock Text="LINE VoIP 錄音工具" FontSize="20" FontWeight="Bold"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <TextBlock Text="{Binding LineStatusText}" Foreground="#FF555555" FontSize="13"/>
+                        <TextBlock x:Name="RecordingDurationText"
+                                   Text="{Binding ElapsedFormatted, StringFormat='  •  錄音中 {0}'}"
+                                   Foreground="#FFD32F2F"
+                                   FontWeight="Bold"
+                                   FontSize="13"
+                                   Visibility="Collapsed"/>
+                    </StackPanel>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Settings -->
+            <GroupBox Header="錄音設定" Padding="10" Margin="0,0,0,14" Background="White">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="125"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="擷取對象" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                    <ComboBox x:Name="TargetCombo" Grid.Row="0" Grid.Column="1" Margin="0,0,0,8"
+                              ItemsSource="{Binding TargetOptions}"
+                              DisplayMemberPath="DisplayName"
+                              IsEnabled="{Binding CanChangeRecordingOptions}"
+                              SelectionChanged="TargetCombo_SelectionChanged"/>
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="聲道模式" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                    <ComboBox x:Name="ChannelModeCombo" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8"
+                              IsEnabled="{Binding CanChangeRecordingOptions}"
+                              SelectionChanged="ChannelModeCombo_SelectionChanged"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="檔案格式" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                    <ComboBox x:Name="FileFormatCombo" Grid.Row="2" Grid.Column="1" Margin="0,0,0,8"
+                              IsEnabled="{Binding CanChangeRecordingOptions}"
+                              SelectionChanged="FileFormatCombo_SelectionChanged"/>
+
+                    <CheckBox x:Name="IncludeMicCheck" Grid.Row="3" Grid.ColumnSpan="2"
+                              Content="同時錄製本地麥克風 (左聲道)"
+                              IsChecked="True"
+                              IsEnabled="{Binding CanChangeRecordingOptions}"
+                              Margin="0,2,0,6"
+                              Checked="OptionCheck_Changed" Unchecked="OptionCheck_Changed"/>
+
+                    <CheckBox x:Name="AutoRecordCheck" Grid.Row="4" Grid.ColumnSpan="2"
+                              Content="自動偵測 LINE 通話並開始／停止錄音"
+                              Margin="0,2,0,10"
+                              Checked="OptionCheck_Changed" Unchecked="OptionCheck_Changed"/>
+
+                    <TextBlock Grid.Row="5" Grid.Column="0" Text="Whisper 模型" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                    <ComboBox x:Name="WhisperModelCombo" Grid.Row="5" Grid.Column="1" Margin="0,0,0,8"
+                              SelectionChanged="WhisperModelCombo_SelectionChanged"/>
+
+                    <TextBlock Grid.Row="6" Grid.Column="0" Text="逐字稿語言" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                    <ComboBox x:Name="LanguageCombo" Grid.Row="6" Grid.Column="1" Margin="0,0,0,8"
+                              SelectionChanged="LanguageCombo_SelectionChanged"/>
+
+                    <CheckBox x:Name="AutoTranscribeCheck" Grid.Row="7" Grid.ColumnSpan="2"
+                              Content="錄音結束後自動使用 Whisper 離線轉錄逐字稿"
+                              Margin="0,2,0,8"
+                              Checked="OptionCheck_Changed" Unchecked="OptionCheck_Changed"/>
+
+                    <Button Grid.Row="8" Grid.Column="1" HorizontalAlignment="Right"
+                            Content="開啟錄音資料夾" Padding="10,4" Click="OpenFolderButton_Click"/>
+                </Grid>
+            </GroupBox>
+
+            <!-- Live Meters & Action -->
+            <GroupBox Header="即時音量與控制" Padding="10" Margin="0,0,0,14" Background="White">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding LocalMicPercent, StringFormat='{}{0}%'}" FontSize="12"/>
+                        <TextBlock Text="本地麥克風 (左聲道)" FontSize="12"/>
+                    </DockPanel>
+                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding LocalMicPercent, Mode=OneWay}" Height="10" Margin="0,0,0,10"/>
+
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding RemoteAudioPercent, StringFormat='{}{0}%'}" FontSize="12"/>
+                        <TextBlock Text="遠端音訊 (右聲道)" FontSize="12"/>
+                    </DockPanel>
+                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding RemoteAudioPercent, Mode=OneWay}" Height="10" Margin="0,0,0,12"/>
+
+                    <Button x:Name="RecordButton"
+                            Content="{Binding RecordButtonText}"
+                            Height="38"
+                            FontSize="14"
+                            FontWeight="SemiBold"
+                            Background="#FF1976D2"
+                            Foreground="White"
+                            Click="RecordButton_Click"/>
+                </StackPanel>
+            </GroupBox>
+
+            <!-- Recordings -->
+            <GroupBox Header="{Binding RecordingsHeader}" Padding="10" Background="White">
+                <StackPanel>
+                    <TextBlock Text="{Binding TranscriptionStatusText}"
+                               Foreground="#FF1976D2"
+                               FontSize="12"
+                               Margin="0,0,0,8"
+                               Visibility="{Binding IsTranscribing, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                    <ItemsControl ItemsSource="{Binding Recordings}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="#FFE5E7EB" BorderThickness="0,0,0,1" Padding="4,8">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="{Binding PlayButtonLabel}" Padding="8,4" Margin="0,0,6,0"
+                                                    Tag="{Binding}" Click="PlayItem_Click"/>
+                                            <Button Content="{Binding TranscriptButtonLabel}" Padding="8,4" Margin="0,0,6,0"
+                                                    Tag="{Binding}" Click="TranscribeItem_Click"/>
+                                            <Button Content="資料夾" Padding="8,4" Margin="0,0,6,0"
+                                                    Tag="{Binding}" Click="RevealItem_Click"/>
+                                            <Button Content="刪除" Padding="8,4" Foreground="#FFD32F2F"
+                                                    Tag="{Binding}" Click="DeleteItem_Click"/>
+                                        </StackPanel>
+
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" FontSize="13"/>
+                                                <Border Background="#FFE3F2FD" CornerRadius="4" Padding="5,1" Margin="8,0,0,0"
+                                                        Visibility="{Binding HasTranscript, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                    <TextBlock Text="逐字稿" FontSize="11" Foreground="#FF1565C0"/>
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding MetadataText}" FontSize="11" Foreground="#FF6B7280" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </GroupBox>
+        </StackPanel>
+    </ScrollViewer>
+</Window>
