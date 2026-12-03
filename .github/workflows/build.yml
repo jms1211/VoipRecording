@@ -3,6 +3,7 @@ name: Build & Test (macOS & Windows)
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -69,8 +70,42 @@ jobs:
             -p:IncludeNativeLibrariesForSelfExtract=true `
             -o windows/dist/win-x64
 
+      - name: Package Windows artifact
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          Compress-Archive -Path windows/dist/win-x64/* -DestinationPath artifacts/LineVoIPRecorder-Windows-x64.zip -Force
+
       - name: Upload Windows app artifact
         uses: actions/upload-artifact@v4
         with:
           name: LineVoIPRecorder-Windows-x64
-          path: windows/dist/win-x64/
+          path: artifacts/LineVoIPRecorder-Windows-x64.zip
+
+  release:
+    name: Publish GitHub Release
+    needs: [ macos, windows ]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Verify release assets
+        run: ls -lh release-assets
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release-assets/*.zip \
+            --title "LineVoIPRecorder $GITHUB_REF_NAME" \
+            --generate-notes
