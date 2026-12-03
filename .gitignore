@@ -1,0 +1,10 @@
+.build/
+dist/
+.swiftpm/
+.DS_Store
+*.xcodeproj
+windows/**/bin/
+windows/**/obj/
+windows/dist/
+*.user
+*.suo
